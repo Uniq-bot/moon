@@ -8,14 +8,11 @@ export interface Item {
   cutout?: string
   created?: number
   crop?: Crop
+  tulip?: boolean
 }
 
-export const samples: Item[] = [
-  ...['Pink Cosmos', 'Sunflower', 'Aster', 'Rose', 'Tulip', 'Daisy'].map((name, i): Item => {
-    const id = i === 0 ? 'cosmos' : name.toLowerCase()
-    return { id, name, src: './flowers/' + id + '.webp', section: 'Flowers' }
-  }),
-  { id: 'monarch', name: 'Monarch', src: './monarch.webp', section: 'Others' }
+export const starterFlowers: Item[] = [
+  { id: 'velvet-rose', name: 'Velvet Rose', src: './flowers/velvet-rose.webp', section: 'Flowers' }
 ]
 
 let connection: Promise<IDBDatabase> | undefined
@@ -74,6 +71,7 @@ export async function importFile(file: File, section: Section): Promise<Item> {
     return {
       id: Date.now().toString(36) + Math.random().toString(36).slice(2),
       section, created: Date.now(),
+      tulip: /tulip/i.test(file.name),
       name: file.name.replace(/\.[^.]+$/, '').slice(0, 60).trim() || 'Untitled',
       src: ctx.canvas.toDataURL('image/webp', 0.92)
     }

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, type CSSProperties, type ReactNode } from 'react'
-import { Check, ChevronDown, CircleOff, CircleDashed, Contrast, Droplet, Flower2, RotateCcw, SlidersHorizontal, Sparkles, Waves, Wind, Plus, ArrowDownWideNarrow } from 'lucide-react'
+import { Check, ChevronDown, CircleOff, Contrast, Droplet, Flower2, RotateCcw, SlidersHorizontal, Sparkles, Waves, Wind, Plus, ArrowDownWideNarrow } from 'lucide-react'
 import { sets, type Motion, type Settings } from './ascii'
 
 type SliderProps = {
@@ -73,7 +73,7 @@ export function Controls({ settings: s, change, reset, flowers }:
       <div className="field-group">
         <span>Character set</span>
         <Menu label={'Character set, ' + s.set} trigger={<>{s.set}<span className="sample">{sets[s.set] || s.custom}</span></>}>
-          {(Object.keys(sets) as Settings['set'][]).map(set =>
+          {(Object.keys(sets) as Settings['set'][]).filter(set => flowers || set !== 'Botanical').map(set =>
             <button key={set} onClick={() => change({ set })}>{set}<span className="sample">{sets[set]}</span>{set === s.set && <Check size={15} />}</button>)}
         </Menu>
         {s.set === 'Custom' && <input aria-label="Custom characters, sparse to dense" placeholder="Characters, sparse to dense"
@@ -115,11 +115,15 @@ export function Controls({ settings: s, change, reset, flowers }:
       </div>
       <Menu position="up" label={'Animation style, ' + s.motion} trigger={<><MotionIcon size={18} />{s.motion}</>}>
         {(Object.keys(motionIcons) as Motion[]).filter(key => flowers || key !== 'Bloom').map(motion => {
-          const Icon = motionIcons[motion] ?? CircleDashed
+          const Icon = motionIcons[motion]
           return <button key={motion} onClick={() => change({ motion, animated: true })}>
             <Icon size={17} />{motion}{motion === s.motion && <Check size={15} />}</button>
         })}
       </Menu>
+      {flowers && <div className="accessories">
+        <label><input type="checkbox" checked={s.wrapped} onChange={() => change({ wrapped: !s.wrapped })} />Paper wrap</label>
+        <label><input type="checkbox" checked={s.butterfly} onChange={() => change({ butterfly: !s.butterfly })} />Butterfly</label>
+      </div>}
       {s.animated ? <Slider label="Speed" min={0.25} max={2.5} step={0.25} unit="×" value={s.speed} change={speed => change({ speed })} />
         : <span className="still"><CircleOff size={15} />Still image</span>}
     </div>

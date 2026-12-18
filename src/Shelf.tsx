@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Images, Minus, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Images, Pencil, Plus, Trash2, X } from 'lucide-react'
 import type { Crop, Item } from './library'
 
 export function BouquetIcon() {
@@ -12,17 +12,15 @@ export function BouquetIcon() {
 type Props = {
   items: Item[]
   selected: string[]
-  bouquet: boolean
+  mixing: boolean
   flowers: boolean
-  stems: number
-  setStems: (n: number) => void
   toggle: () => void
   select: (item: Item) => void
   upload: () => void
   edit: (item: Item) => void
 }
 
-export function Shelf({ items, selected, bouquet, flowers, stems, setStems, toggle, select, upload, edit }: Props) {
+export function Shelf({ items, selected, mixing, flowers, toggle, select, upload, edit }: Props) {
   const strip = useRef<HTMLDivElement>(null)
   const [arrows, setArrows] = useState([false, false])
   useEffect(() => {
@@ -37,30 +35,25 @@ export function Shelf({ items, selected, bouquet, flowers, stems, setStems, togg
     return () => { observer.disconnect(); el.removeEventListener('scroll', update) }
   }, [items])
   useEffect(() => {
-    if (bouquet) return
+    if (mixing) return
     const el = strip.current!
     const selected = el.querySelector<HTMLElement>('[aria-pressed="true"]')?.parentElement
     if (!selected) return
     const delta = selected.getBoundingClientRect().left - el.getBoundingClientRect().left
     if (delta < 0 || delta + selected.clientWidth > el.clientWidth)
       el.scrollBy({ left: delta, behavior: 'smooth' })
-  }, [selected, bouquet])
+  }, [selected, mixing])
   function scroll(direction: number) {
     strip.current?.scrollBy({ left: direction * strip.current.clientWidth * 0.74, behavior: 'smooth' })
   }
 
   return <section className="shelf">
     <div className="shelf-heading">
-      <h2><Images size={19} />{bouquet ? 'Select flowers' : flowers ? 'Flower library' : 'Image library'}
-        <span className="count">{bouquet ? selected.length : items.length}</span>
+      <h2><Images size={19} />{mixing ? 'Select flowers' : flowers ? 'Flower library' : 'Image library'}
+        <span className="count">{mixing ? selected.length : items.length}</span>
       </h2>
-      {bouquet && <div className="counter">
-        <button disabled={stems <= Math.max(2, selected.length)} onClick={() => setStems(stems - 1)} aria-label="Fewer stems"><Minus size={14} /></button>
-        {stems} stems
-        <button disabled={stems >= 12} onClick={() => setStems(stems + 1)} aria-label="More stems"><Plus size={14} /></button>
-      </div>}
-      {flowers && <button className="bouquet-button" aria-pressed={bouquet} onClick={toggle}>
-        {bouquet ? <X size={16} /> : <BouquetIcon />}{bouquet ? 'Exit bouquet' : 'Make bouquet'}
+      {flowers && <button className="bouquet-button" aria-pressed={mixing} onClick={toggle}>
+        {mixing ? <Check size={16} /> : <BouquetIcon />}{mixing ? 'Done' : 'Mix flowers'}
       </button>}
     </div>
     <div className="strip-wrapper">
@@ -71,7 +64,7 @@ export function Shelf({ items, selected, bouquet, flowers, stems, setStems, togg
             <button aria-pressed={active} className="tile-button" title={item.name} onClick={() => select(item)}>
               <img alt="" src={item.cutout ?? item.src} draggable={false} />
               <span>{item.name}</span>
-              {(active || bouquet) && <i className="checked">{active && <Check size={12} strokeWidth={3} />}</i>}
+              {(active || mixing) && <i className="checked">{active && <Check size={12} strokeWidth={3} />}</i>}
             </button>
             {item.created && <button className="edit" aria-label={'Edit ' + item.name} title="Edit library item" onClick={() => edit(item)}>
               <Pencil size={13} /></button>}
@@ -90,6 +83,7 @@ export function EditDialog({ item, commit, remove, close }: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [name, setName] = useState(item.name)
+  const [tulip, setTulip] = useState(item.tulip ?? /tulip/i.test(item.name))
   const [crop, setCrop] = useState(item.crop)
   const [confirm, setConfirm] = useState(false)
   const [ratio, setRatio] = useState(1)
@@ -106,7 +100,7 @@ export function EditDialog({ item, commit, remove, close }: {
     <form onSubmit={e => {
       e.preventDefault()
       if (confirm) remove()
-      else if (name.trim()) commit({ ...item, name: name.trim(), crop })
+      else if (name.trim()) commit({ ...item, name: name.trim(), tulip, crop })
     }}>
       <div className="dialog-heading">
         <h2 id="edit-title">{confirm ? 'Remove from library?' : flowers ? 'Edit flower' : 'Edit image'}</h2>
@@ -115,6 +109,12 @@ export function EditDialog({ item, commit, remove, close }: {
       {confirm ? <p>This will remove “{item.name}” from this browser.</p> : <>
         <label className="field-group">Name<input className="field" value={name} maxLength={60} onChange={e => setName(e.target.value)} /></label>
         {flowers && <>
+          <div className="field-group">3D flower shape
+            <div className="segmented colors">
+              <button type="button" onClick={() => setTulip(false)} aria-pressed={!tulip}>Open flower</button>
+              <button type="button" onClick={() => setTulip(true)} aria-pressed={tulip}>Tulip</button>
+            </div>
+          </div>
           <div className="field-group">Bouquet cutout
             <div className="segmented colors">
               <button type="button" onClick={() => setCrop(undefined)} aria-pressed={!crop}>Automatic</button>
